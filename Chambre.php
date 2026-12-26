@@ -26,20 +26,21 @@ class Chambre {
         
         $stmt = $this->conn->prepare($query);
 
-        $this->numero_chambre = htmlspecialchars(strip_tags($this->numero_chambre));
-        $this->type_chambre = htmlspecialchars(strip_tags($this->type_chambre));
-        $this->prix_nuit = htmlspecialchars(strip_tags($this->prix_nuit));
-        $this->statut = htmlspecialchars(strip_tags($this->statut));
+        $this->numero_chambre = trim(strip_tags((string) $this->numero_chambre));
+        $this->type_chambre = trim(strip_tags((string) $this->type_chambre));
+        $this->prix_nuit = trim(strip_tags((string) $this->prix_nuit));
+        $this->statut = trim(strip_tags((string) $this->statut));
 
         $stmt->bindParam(":numero", $this->numero_chambre);
         $stmt->bindParam(":type", $this->type_chambre);
         $stmt->bindParam(":prix", $this->prix_nuit);
         $stmt->bindParam(":statut", $this->statut);
 
-        if($stmt->execute()) {
-            return true;
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false; // e.g. duplicate room number
         }
-        return false;
     }
     
 public function update() {

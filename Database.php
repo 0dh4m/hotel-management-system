@@ -20,7 +20,7 @@ class Database {
         try {
 
             $this->conn = new PDO(
-                "mysql:host=" . $this->host . ";dbname=" . $this->db_name, 
+                "mysql:host=" . $this->host . ";port=" . $this->port . ";dbname=" . $this->db_name, 
                 $this->username, 
                 $this->password,
                 [PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4"]

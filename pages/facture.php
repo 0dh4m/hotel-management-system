@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../Security.php';
+start_secure_session();
 
 if (!isset($_SESSION['user_id']) || !isset($_GET['id'])) {
     header("Location: ../login.php");
@@ -39,7 +40,7 @@ $nb_nuits = $interval->days == 0 ? 1 : $interval->days;
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Facture N° REC-<?php echo $facture['id_reservation']; ?></title>
+    <title>Facture N° REC-<?php echo e($facture['id_reservation']); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background-color: #fff; font-family: 'Arial', sans-serif; color: #333; }
@@ -67,22 +68,22 @@ $nb_nuits = $interval->days == 0 ? 1 : $interval->days;
             </div>
             <div class="text-end">
                 <h4 class="mb-1">FACTURE</h4>
-                <p class="mb-0 small"><strong>N°:</strong> REC-2026-<?php echo $facture['id_reservation']; ?></p>
-                <p class="mb-0 small"><strong>Date:</strong> <?php echo date('d/m/2026'); ?></p>
+                <p class="mb-0 small"><strong>N°:</strong> REC-<?php echo date('Y', strtotime($facture['date_arrivee'])); ?>-<?php echo e($facture['id_reservation']); ?></p>
+                <p class="mb-0 small"><strong>Date:</strong> <?php echo date('d/m/Y'); ?></p>
             </div>
         </div>
 
         <div class="row mb-5">
             <div class="col-6">
                 <h6 class="text-muted text-uppercase font-weight-bold">Facturé à:</h6>
-                <h5><strong><?php echo $facture['nom_complet']; ?></strong></h5>
-                <p class="text-muted small mb-0"><strong>Téléphone:</strong> <?php echo $facture['telephone']; ?></p>
+                <h5><strong><?php echo e($facture['nom_complet']); ?></strong></h5>
+                <p class="text-muted small mb-0"><strong>Téléphone:</strong> <?php echo e($facture['telephone']); ?></p>
             </div>
             <div class="col-6 text-end">
                 <h6 class="text-muted text-uppercase font-weight-bold">Détails Séjour:</h6>
-                <p class="mb-1 small"><strong>Date d'arrivée:</strong> <?php echo $facture['date_arrivee']; ?></p>
-                <p class="mb-1 small"><strong>Date de départ:</strong> <?php echo $facture['date_depart']; ?></p>
-                <p class="mb-0 small"><strong>Statut:</strong> <span class="badge bg-light text-dark border"><?php echo $facture['statut_reservation']; ?></span></p>
+                <p class="mb-1 small"><strong>Date d'arrivée:</strong> <?php echo e($facture['date_arrivee']); ?></p>
+                <p class="mb-1 small"><strong>Date de départ:</strong> <?php echo e($facture['date_depart']); ?></p>
+                <p class="mb-0 small"><strong>Statut:</strong> <span class="badge bg-light text-dark border"><?php echo e($facture['statut_reservation']); ?></span></p>
             </div>
         </div>
 
@@ -98,16 +99,16 @@ $nb_nuits = $interval->days == 0 ? 1 : $interval->days;
             <tbody>
                 <tr>
                     <td>
-                        <strong>Hébergement - Chambre N°<?php echo $facture['numero_chambre']; ?></strong><br>
-                        <small class="text-muted">Type: <?php echo $facture['type_chambre']; ?></small>
+                        <strong>Hébergement - Chambre N°<?php echo e($facture['numero_chambre']); ?></strong><br>
+                        <small class="text-muted">Type: <?php echo e($facture['type_chambre']); ?></small>
                     </td>
-                    <td class="text-center"><?php echo $facture['prix_nuit']; ?> DH</td>
+                    <td class="text-center"><?php echo e($facture['prix_nuit']); ?> DH</td>
                     <td class="text-center"><?php echo $nb_nuits; ?></td>
                     <td class="text-end"><?php echo $facture['prix_nuit'] * $nb_nuits; ?> DH</td>
                 </tr>
                 <tr class="table-light">
                     <td colspan="3" class="text-end"><strong>Total Général Net:</strong></td>
-                    <td class="text-end text-primary h5 mb-0"><strong><?php echo $facture['montant_total']; ?> DH</strong></td>
+                    <td class="text-end text-primary h5 mb-0"><strong><?php echo e($facture['montant_total']); ?> DH</strong></td>
                 </tr>
             </tbody>
         </table>

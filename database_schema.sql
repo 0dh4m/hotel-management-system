@@ -64,7 +64,7 @@ CREATE TABLE `clients` (
 --
 
 INSERT INTO `clients` (`id_client`, `nom_complet`, `cin`, `telephone`, `email`) VALUES
-(1, 'adham cherkaoui', 'AL770', '0614706450', 'adamcherkaoui99@gmail.com');
+(1, 'Youssef Alami', 'AB123456', '0600000000', 'client@example.com');
 
 -- --------------------------------------------------------
 

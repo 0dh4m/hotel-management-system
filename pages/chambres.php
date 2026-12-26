@@ -1,9 +1,11 @@
 <?php
-session_start();
+require_once '../Security.php';
+start_secure_session();
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../login.php");
     exit();
 }
+require_csrf();
 
 require_once '../Database.php';
 require_once '../Chambre.php';
@@ -92,7 +94,7 @@ $total_chambres = $stmt->rowCount();
                 <a href="reservations.php"><i class="fa-solid fa-calendar-days me-2"></i> Les Réservations</a>
             </div>
             <div class="p-3 border-top border-secondary text-center">
-                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo $_SESSION['nom']; ?></small>
+                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo e($_SESSION['nom']); ?></small>
                 <a href="../logout.php" class="btn btn-sm btn-danger w-100 py-1 text-white"><i class="fa-solid fa-right-from-bracket me-1"></i> Déconnexion</a>
             </div>
         </div>
@@ -100,7 +102,7 @@ $total_chambres = $stmt->rowCount();
         <div class="col-md-9 col-lg-10 p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2><i class="fa-solid fa-bed me-2 text-primary"></i>Gestion des Chambres</h2>
-                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/2026'); ?></span>
+                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/Y'); ?></span>
             </div>
             <hr>
             
@@ -121,7 +123,7 @@ $total_chambres = $stmt->rowCount();
                         <i class="fa-solid fa-broom me-1"></i> En nettoyage
                     </a>
                 </div>
-                <span class="text-muted small">Filtre: <strong><?php echo $filter; ?></strong> (<?php echo $total_chambres; ?>)</span>
+                <span class="text-muted small">Filtre: <strong><?php echo e($filter); ?></strong> (<?php echo $total_chambres; ?>)</span>
             </div>
 
             <div class="row mt-4">
@@ -132,6 +134,7 @@ $total_chambres = $stmt->rowCount();
                         </div>
                         <div class="card-body">
                             <form method="POST" action="">
+                                <?php echo csrf_field(); ?>
                                 <div class="mb-3">
                                     <label class="form-label">Numéro de Chambre</label>
                                     <input type="text" name="numero_chambre" class="form-control" required placeholder="Ex: 101">
@@ -183,36 +186,37 @@ $total_chambres = $stmt->rowCount();
                                         <?php if($total_chambres > 0): ?>
                                             <?php while ($row = $stmt->fetch(PDO::FETCH_ASSOC)): ?>
                                                 <tr>
-                                                    <td><strong>Chambre N° <?php echo $row['numero_chambre']; ?></strong></td>
-                                                    <td><?php echo $row['type_chambre']; ?></td>
-                                                    <td><?php echo $row['prix_nuit']; ?> DH</td>
+                                                    <td><strong>Chambre N° <?php echo e($row['numero_chambre']); ?></strong></td>
+                                                    <td><?php echo e($row['type_chambre']); ?></td>
+                                                    <td><?php echo e($row['prix_nuit']); ?> DH</td>
                                                     <td>
                                                         <?php 
                                                         $badge = "bg-success";
                                                         if($row['statut'] == "Occupée") $badge = "bg-danger";
                                                         if($row['statut'] == "En nettoyage") $badge = "bg-warning text-dark";
                                                         ?>
-                                                        <span class="badge <?php echo $badge; ?>"><?php echo $row['statut']; ?></span>
+                                                        <span class="badge <?php echo $badge; ?>"><?php echo e($row['statut']); ?></span>
                                                     </td>
                                                     <td>
                                                         <button class="btn btn-sm btn-outline-secondary" 
                                                                 data-bs-toggle="modal" 
-                                                                data-bs-target="#editModal<?php echo $row['id_chambre']; ?>">
+                                                                data-bs-target="#editModal<?php echo e($row['id_chambre']); ?>">
                                                             <i class="fa-solid fa-user-pen"></i> Modifier
                                                         </button>
                                                     </td>
                                                 </tr>
 
-                                                <div class="modal fade" id="editModal<?php echo $row['id_chambre']; ?>" tabindex="-1" aria-hidden="true">
+                                                <div class="modal fade" id="editModal<?php echo e($row['id_chambre']); ?>" tabindex="-1" aria-hidden="true">
                                                     <div class="modal-dialog">
                                                         <div class="modal-content">
                                                             <div class="modal-header">
-                                                                <h5 class="modal-title">Modifier la Chambre N° <?php echo $row['numero_chambre']; ?></h5>
+                                                                <h5 class="modal-title">Modifier la Chambre N° <?php echo e($row['numero_chambre']); ?></h5>
                                                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                             </div>
                                                             <form method="POST" action="">
+                                                                <?php echo csrf_field(); ?>
                                                                 <div class="modal-body">
-                                                                    <input type="hidden" name="id_chambre" value="<?php echo $row['id_chambre']; ?>">
+                                                                    <input type="hidden" name="id_chambre" value="<?php echo e($row['id_chambre']); ?>">
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Type de Chambre</label>
                                                                         <select name="type_chambre" class="form-select">
@@ -223,7 +227,7 @@ $total_chambres = $stmt->rowCount();
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Prix par Nuit (DH)</label>
-                                                                        <input type="number" step="0.01" name="prix_nuit" class="form-control" value="<?php echo $row['prix_nuit']; ?>" required>
+                                                                        <input type="number" step="0.01" name="prix_nuit" class="form-control" value="<?php echo e($row['prix_nuit']); ?>" required>
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Statut</label>

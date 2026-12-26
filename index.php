@@ -1,11 +1,13 @@
 <?php
-session_start();
+require_once 'Security.php';
+start_secure_session();
 
 // 1. حماية الصفحة
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
+require_csrf();
 
 // 2. نعيطو للملفات د قاعدة البيانات والكلاسات
 require_once 'Database.php';
@@ -17,34 +19,11 @@ $database = new Database();
 $db = $database->getConnection();
 
 // معالجة طلب الـ Check-out المباشر من الـ Dashboard
-if (isset($_GET['action']) && $_GET['action'] == 'checkout' && isset($_GET['id_res']) && isset($_GET['id_ch'])) {
-    $id_reservation = $_GET['id_res'];
-    $id_chambre = $_GET['id_ch'];
-    
-    try {
-        $db->beginTransaction();
-        
-        // أ. تحديث حالة الحجز إلى "Terminée"
-        $query_update_res = "UPDATE reservations SET statut_reservation = 'Terminée' WHERE id_reservation = :id_res";
-        $stmt_res = $db->prepare($query_update_res);
-        $stmt_res->bindParam(':id_res', $id_reservation);
-        $stmt_res->execute();
-        
-        // b. تحديث حالة الغرفة المرتبطة بهذا الحجز إلى "Disponible"
-        $query_update_ch = "UPDATE chambres SET statut = 'Disponible' WHERE id_chambre = :id_ch";
-        $stmt_ch = $db->prepare($query_update_ch);
-        $stmt_ch->bindParam(':id_ch', $id_chambre);
-        $stmt_ch->execute();
-        
-        $db->commit();
-        header("Location: index.php?status=success");
-        exit();
-        
-    } catch (Exception $e) {
-        $db->rollBack();
-        header("Location: index.php?status=error");
-        exit();
-    }
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['checkout'])) {
+    $reservation = new Reservation($db);
+    $ok = $reservation->checkout($_POST['id_reservation'] ?? 0);
+    header("Location: index.php?status=" . ($ok ? "success" : "error"));
+    exit();
 }
 
 $chambreObj = new Chambre($db);
@@ -113,7 +92,7 @@ $total_recent_clients = $stmt_recent_clients->rowCount();
                 <a href="pages/reservations.php"><i class="fa-solid fa-calendar-days me-2"></i> Les Réservations</a>
             </div>
             <div class="p-3 border-top border-secondary text-center">
-                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo $_SESSION['nom']; ?></small>
+                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo e($_SESSION['nom']); ?></small>
                 <a href="logout.php" class="btn btn-sm btn-danger w-100 py-1 text-white"><i class="fa-solid fa-right-from-bracket me-1"></i> Déconnexion</a>
             </div>
         </div>
@@ -124,16 +103,20 @@ $total_recent_clients = $stmt_recent_clients->rowCount();
                     <i class="fa-solid fa-hotel text-primary" style="font-size: 1.8rem;"></i>
                     Tableau de Bord
                 </h2>
-                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/2026'); ?></span>
+                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/Y'); ?></span>
             </div>
             
             <hr>
 
             <?php if(isset($_GET['status']) && $_GET['status'] == 'success'): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    <i class="fa-solid fa-circle-check me-1"></i> <strong>Check-out réussi!</strong> Chambre libérée avec succès وجرى حساب الأرباح تلقائياً.
+                    <i class="fa-solid fa-circle-check me-1"></i> <strong>Check-out réussi!</strong> Chambre libérée et chiffre d'affaires mis à jour.
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
+            <?php endif; ?>
+
+            <?php if(isset($_GET['status']) && $_GET['status'] == 'error'): ?>
+                <div class="alert alert-danger" role="alert">Le check-out a échoué. Vérifiez que la réservation est toujours confirmée.</div>
             <?php endif; ?>
 
             <div class="row mt-4">
@@ -206,16 +189,18 @@ $total_recent_clients = $stmt_recent_clients->rowCount();
                                 <?php if($total_depart_today > 0): ?>
                                     <?php while ($row_today = $stmt_today->fetch(PDO::FETCH_ASSOC)): ?>
                                         <tr>
-                                            <td><strong><?php echo $row_today['nom_complet']; ?></strong></td>
-                                            <td><span class="badge bg-info text-dark">Chambre N°<?php echo $row_today['numero_chambre']; ?></span></td>
-                                            <td><?php echo $row_today['telephone']; ?></td>
-                                            <td><?php echo $row_today['date_arrivee']; ?></td>
+                                            <td><strong><?php echo e($row_today['nom_complet']); ?></strong></td>
+                                            <td><span class="badge bg-info text-dark">Chambre N°<?php echo e($row_today['numero_chambre']); ?></span></td>
+                                            <td><?php echo e($row_today['telephone']); ?></td>
+                                            <td><?php echo e($row_today['date_arrivee']); ?></td>
                                             <td>
-                                                <a href="index.php?action=checkout&id_res=<?php echo $row_today['id_reservation']; ?>&id_ch=<?php echo $row_today['id_chambre']; ?>" 
-                                                   class="btn btn-sm btn-primary text-white" 
-                                                   onclick="return confirm('Voulez-vous vraiment libérer cette chambre ?');">
-                                                    <i class="fa-solid fa-key me-1"></i> Libérer la chambre
-                                                </a>
+                                                <form method="POST" action="index.php" class="m-0" onsubmit="return confirm('Voulez-vous vraiment libérer cette chambre ?');">
+                                                    <?php echo csrf_field(); ?>
+                                                    <input type="hidden" name="id_reservation" value="<?php echo e($row_today['id_reservation']); ?>">
+                                                    <button type="submit" name="checkout" value="1" class="btn btn-sm btn-primary text-white">
+                                                        <i class="fa-solid fa-key me-1"></i> Libérer la chambre
+                                                    </button>
+                                                </form>
                                             </td>
                                         </tr>
                                     <?php endwhile; ?>
@@ -225,14 +210,6 @@ $total_recent_clients = $stmt_recent_clients->rowCount();
                                     </tr>
                                 <?php endif; ?>
                             </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0 align-middle">
                         </table>
                     </div>
                 </div>

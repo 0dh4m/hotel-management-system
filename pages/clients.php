@@ -1,9 +1,11 @@
 <?php
-session_start();
+require_once '../Security.php';
+start_secure_session();
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../login.php");
     exit();
 }
+require_csrf();
 
 require_once '../Database.php';
 require_once '../Client.php';
@@ -98,7 +100,7 @@ $total_clients = $stmt->rowCount();
                 <a href="reservations.php"><i class="fa-solid fa-calendar-days me-2"></i> Les Réservations</a>
             </div>
             <div class="p-3 border-top border-secondary text-center">
-                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo $_SESSION['nom']; ?></small>
+                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo e($_SESSION['nom']); ?></small>
                 <a href="../logout.php" class="btn btn-sm btn-danger w-100 py-1 text-white"><i class="fa-solid fa-right-from-bracket me-1"></i> Déconnexion</a>
             </div>
         </div>
@@ -106,7 +108,7 @@ $total_clients = $stmt->rowCount();
         <div class="col-md-9 col-lg-10 p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2><i class="fa-solid fa-users me-2 text-success"></i>Gestion des Clients</h2>
-                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/2026'); ?></span>
+                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/Y'); ?></span>
             </div>
             <hr>
             
@@ -130,6 +132,7 @@ $total_clients = $stmt->rowCount();
                         </div>
                         <div class="card-body">
                             <form method="POST" action="">
+                                <?php echo csrf_field(); ?>
                                 <div class="mb-3">
                                     <label class="form-label">Nom Complet</label>
                                     <input type="text" name="nom_complet" class="form-control" required placeholder="Ex: Ahmed Alami">
@@ -196,44 +199,45 @@ $total_clients = $stmt->rowCount();
                                         <?php if($total_clients > 0): ?>
                                             <?php while ($row = $stmt->fetch(PDO::FETCH_ASSOC)): ?>
                                                 <tr>
-                                                    <td><strong><?php echo $row['nom_complet']; ?></strong></td>
-                                                    <td><span class="badge bg-light text-dark border"><?php echo $row['cin']; ?></span></td>
-                                                    <td><?php echo $row['telephone']; ?></td>
-                                                    <td><?php echo $row['email'] ? $row['email'] : '---'; ?></td>
+                                                    <td><strong><?php echo e($row['nom_complet']); ?></strong></td>
+                                                    <td><span class="badge bg-light text-dark border"><?php echo e($row['cin']); ?></span></td>
+                                                    <td><?php echo e($row['telephone']); ?></td>
+                                                    <td><?php echo $row['email'] ? e($row['email']) : '---'; ?></td>
                                                     <td>
                                                         <button class="btn btn-sm btn-outline-success" 
                                                                 data-bs-toggle="modal" 
-                                                                data-bs-target="#editClientModal<?php echo $row['id_client']; ?>">
+                                                                data-bs-target="#editClientModal<?php echo e($row['id_client']); ?>">
                                                             <i class="fa-solid fa-user-pen"></i> Modifier
                                                         </button>
                                                     </td>
                                                 </tr>
 
-                                                <div class="modal fade" id="editClientModal<?php echo $row['id_client']; ?>" tabindex="-1" aria-hidden="true">
+                                                <div class="modal fade" id="editClientModal<?php echo e($row['id_client']); ?>" tabindex="-1" aria-hidden="true">
                                                     <div class="modal-dialog">
                                                         <div class="modal-content">
                                                             <div class="modal-header">
-                                                                <h5 class="modal-title">Modifier le Client: <?php echo $row['nom_complet']; ?></h5>
+                                                                <h5 class="modal-title">Modifier le Client: <?php echo e($row['nom_complet']); ?></h5>
                                                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                             </div>
                                                             <form method="POST" action="">
+                                                                <?php echo csrf_field(); ?>
                                                                 <div class="modal-body">
-                                                                    <input type="hidden" name="id_client" value="<?php echo $row['id_client']; ?>">
+                                                                    <input type="hidden" name="id_client" value="<?php echo e($row['id_client']); ?>">
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Nom Complet</label>
-                                                                        <input type="text" name="nom_complet" class="form-control" value="<?php echo $row['nom_complet']; ?>" required>
+                                                                        <input type="text" name="nom_complet" class="form-control" value="<?php echo e($row['nom_complet']); ?>" required>
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label">CIN / Passeport</label>
-                                                                        <input type="text" name="cin" class="form-control" value="<?php echo $row['cin']; ?>" required>
+                                                                        <input type="text" name="cin" class="form-control" value="<?php echo e($row['cin']); ?>" required>
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Téléphone</label>
-                                                                        <input type="tel" name="telephone" class="form-control" value="<?php echo $row['telephone']; ?>" required>
+                                                                        <input type="tel" name="telephone" class="form-control" value="<?php echo e($row['telephone']); ?>" required>
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Email</label>
-                                                                        <input type="email" name="email" class="form-control" value="<?php echo $row['email']; ?>">
+                                                                        <input type="email" name="email" class="form-control" value="<?php echo e($row['email']); ?>">
                                                                     </div>
                                                                 </div>
                                                                 <div class="modal-footer">
