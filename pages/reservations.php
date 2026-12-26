@@ -1,9 +1,11 @@
 <?php
-session_start();
+require_once '../Security.php';
+start_secure_session();
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../login.php");
     exit();
 }
+require_csrf();
 
 require_once '../Database.php';
 require_once '../Reservation.php';
@@ -144,7 +146,7 @@ $list_chambres = $chambreObj->readAll();
                 <a href="reservations.php" class="active"><i class="fa-solid fa-calendar-days me-2"></i> Les Réservations</a>
             </div>
             <div class="p-3 border-top border-secondary text-center">
-                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo $_SESSION['nom']; ?></small>
+                <small class="d-block mb-2"><i class="fa-solid fa-user me-1 text-success"></i> <?php echo e($_SESSION['nom']); ?></small>
                 <a href="../logout.php" class="btn btn-sm btn-danger w-100 py-1 text-white"><i class="fa-solid fa-right-from-bracket me-1"></i> Déconnexion</a>
             </div>
         </div>
@@ -152,7 +154,7 @@ $list_chambres = $chambreObj->readAll();
         <div class="col-md-9 col-lg-10 p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2><i class="fa-solid fa-calendar-days me-2 text-warning"></i>Gestion des Réservations</h2>
-                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/2026'); ?></span>
+                <span class="badge bg-secondary p-2">Date: <?php echo date('d/m/Y'); ?></span>
             </div>
             <hr>
 
@@ -173,7 +175,7 @@ $list_chambres = $chambreObj->readAll();
                         <i class="fa-solid fa-circle-xmark text-danger"></i> Annulées
                     </a>
                 </div>
-                <span class="text-muted small">Filtre: <strong class="text-dark"><?php echo $filter; ?></strong> (<?php echo $total_res; ?>)</span>
+                <span class="text-muted small">Filtre: <strong class="text-dark"><?php echo e($filter); ?></strong> (<?php echo $total_res; ?>)</span>
             </div>
 
             <div class="row align-grid">
@@ -185,12 +187,13 @@ $list_chambres = $chambreObj->readAll();
                         </div>
                         <div class="card-body">
                             <form method="POST" action="">
+                                <?php echo csrf_field(); ?>
                                 <div class="mb-3">
                                     <label class="form-label">Sélectionner un Client</label>
                                     <select name="id_client" class="form-select" required>
                                         <option value="">-- Choisir un client --</option>
                                         <?php while($c = $list_clients->fetch(PDO::FETCH_ASSOC)): ?>
-                                            <option value="<?php echo $c['id_client']; ?>"><?php echo $c['nom_complet']; ?></option>
+                                            <option value="<?php echo e($c['id_client']); ?>"><?php echo e($c['nom_complet']); ?></option>
                                         <?php endwhile; ?>
                                     </select>
                                 </div>
@@ -200,7 +203,7 @@ $list_chambres = $chambreObj->readAll();
                                         <option value="">-- Choisir une chambre --</option>
                                         <?php while($ch = $list_chambres->fetch(PDO::FETCH_ASSOC)): ?>
                                             <?php if($ch['statut'] == 'Disponible'): ?>
-                                                <option value="<?php echo $ch['id_chambre']; ?>">Chambre N°<?php echo $ch['numero_chambre']; ?> (<?php echo $ch['prix_nuit']; ?> DH/Nuit)</option>
+                                                <option value="<?php echo e($ch['id_chambre']); ?>">Chambre N°<?php echo e($ch['numero_chambre']); ?> (<?php echo e($ch['prix_nuit']); ?> DH/Nuit)</option>
                                             <?php endif; ?>
                                         <?php endwhile; ?>
                                     </select>
@@ -242,11 +245,11 @@ $list_chambres = $chambreObj->readAll();
                                         <?php if($total_res > 0): ?>
                                             <?php while ($r = $list_reservations->fetch(PDO::FETCH_ASSOC)): ?>
                                                 <tr>
-                                                    <td><strong><?php echo $r['nom_complet']; ?></strong></td>
-                                                    <td><span class="badge bg-light text-dark border">Chambre N°<?php echo $r['numero_chambre']; ?></span></td>
-                                                    <td><?php echo $r['date_arrivee']; ?></td>
-                                                    <td><?php echo $r['date_depart']; ?></td>
-                                                    <td><strong class="text-success"><?php echo $r['montant_total']; ?> DH</strong></td>
+                                                    <td><strong><?php echo e($r['nom_complet']); ?></strong></td>
+                                                    <td><span class="badge bg-light text-dark border">Chambre N°<?php echo e($r['numero_chambre']); ?></span></td>
+                                                    <td><?php echo e($r['date_arrivee']); ?></td>
+                                                    <td><?php echo e($r['date_depart']); ?></td>
+                                                    <td><strong class="text-success"><?php echo e($r['montant_total']); ?> DH</strong></td>
                                                     <td>
                                                         <?php 
                                                         $st_badge = "bg-warning text-dark";
@@ -254,23 +257,23 @@ $list_chambres = $chambreObj->readAll();
                                                         if($r['statut_reservation'] == 'Terminée') $st_badge = "bg-info text-dark";
                                                         if($r['statut_reservation'] == 'Annulée') $st_badge = "bg-danger text-white";
                                                         ?>
-                                                        <span class="badge <?php echo $st_badge; ?>"><?php echo $r['statut_reservation']; ?></span>
+                                                        <span class="badge <?php echo $st_badge; ?>"><?php echo e($r['statut_reservation']); ?></span>
                                                     </td>
                                                     <td class="action-cell text-center">
                                                         <div class="d-inline-flex gap-1">
-                                                            <a href="facture.php?id=<?php echo $r['id_reservation']; ?>" target="_blank" class="btn btn-custom-sm btn-outline-dark" title="Imprimer la facture">
+                                                            <a href="facture.php?id=<?php echo e($r['id_reservation']); ?>" target="_blank" class="btn btn-custom-sm btn-outline-dark" title="Imprimer la facture">
                                                                 <i class="fa-solid fa-print"></i> Facture
                                                             </a>
                                                             <button class="btn btn-custom-sm btn-outline-warning text-dark" 
                                                                     data-bs-toggle="modal" 
-                                                                    data-bs-target="#statusModal<?php echo $r['id_reservation']; ?>">
+                                                                    data-bs-target="#statusModal<?php echo e($r['id_reservation']); ?>">
                                                                 <i class="fa-solid fa-user-pen"></i> Modifier
                                                             </button>
                                                         </div>
                                                     </td>
                                                 </tr>
 
-                                                <div class="modal fade" id="statusModal<?php echo $r['id_reservation']; ?>" tabindex="-1" aria-hidden="true">
+                                                <div class="modal fade" id="statusModal<?php echo e($r['id_reservation']); ?>" tabindex="-1" aria-hidden="true">
                                                     <div class="modal-dialog modal-sm">
                                                         <div class="modal-content">
                                                             <div class="modal-header">
@@ -278,8 +281,9 @@ $list_chambres = $chambreObj->readAll();
                                                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                             </div>
                                                             <form method="POST" action="">
+                                                                <?php echo csrf_field(); ?>
                                                                 <div class="modal-body">
-                                                                    <input type="hidden" name="id_reservation" value="<?php echo $r['id_reservation']; ?>">
+                                                                    <input type="hidden" name="id_reservation" value="<?php echo e($r['id_reservation']); ?>">
                                                                     <div class="mb-3">
                                                                         <label class="form-label">Statut du séjour</label>
                                                                         <select name="statut_reservation" class="form-select">

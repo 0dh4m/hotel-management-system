@@ -19,20 +19,46 @@ class Client {
         
         $stmt = $this->conn->prepare($query);
 
-        $this->nom_complet = htmlspecialchars(strip_tags($this->nom_complet));
-        $this->cin = htmlspecialchars(strip_tags($this->cin));
-        $this->telephone = htmlspecialchars(strip_tags($this->telephone));
-        $this->email = htmlspecialchars(strip_tags($this->email));
+        $this->nom_complet = trim(strip_tags((string) $this->nom_complet));
+        $this->cin = trim(strip_tags((string) $this->cin));
+        $this->telephone = trim(strip_tags((string) $this->telephone));
+        $this->email = trim(strip_tags((string) $this->email));
 
         $stmt->bindParam(":nom", $this->nom_complet);
         $stmt->bindParam(":cin", $this->cin);
         $stmt->bindParam(":telephone", $this->telephone);
         $stmt->bindParam(":email", $this->email);
 
-        if($stmt->execute()) {
-            return true;
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false; // e.g. duplicate CIN
         }
-        return false;
+    }
+
+    public function update() {
+        $query = "UPDATE " . $this->table_name . "
+                  SET nom_complet=:nom, cin=:cin, telephone=:telephone, email=:email
+                  WHERE id_client=:id";
+
+        $stmt = $this->conn->prepare($query);
+
+        $this->nom_complet = trim(strip_tags((string) $this->nom_complet));
+        $this->cin = trim(strip_tags((string) $this->cin));
+        $this->telephone = trim(strip_tags((string) $this->telephone));
+        $this->email = trim(strip_tags((string) $this->email));
+
+        $stmt->bindParam(":nom", $this->nom_complet);
+        $stmt->bindParam(":cin", $this->cin);
+        $stmt->bindParam(":telephone", $this->telephone);
+        $stmt->bindParam(":email", $this->email);
+        $stmt->bindParam(":id", $this->id_client);
+
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false; // e.g. duplicate CIN
+        }
     }
 
     public function readAll() {

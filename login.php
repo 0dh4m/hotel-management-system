@@ -1,5 +1,7 @@
 <?php
-session_start();
+require_once 'Security.php';
+start_secure_session();
+require_csrf();
 require_once 'Database.php';
 
 if (isset($_SESSION['user_id'])) {
@@ -13,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $database = new Database();
     $db = $database->getConnection();
 
-    $username = htmlspecialchars(strip_tags($_POST['username']));
-    $password = $_POST['password'];
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
 
     $query = "SELECT * FROM utilisateurs WHERE username = :username LIMIT 1";
     $stmt = $db->prepare($query);
@@ -26,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         
         if (password_verify($password, $user['password'])) {
             // تسجيل معلومات الجلسة (Session)
+            session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id_user'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['nom'] = $user['nom'];
@@ -66,10 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     </div>
 
     <?php if(!empty($error)): ?>
-        <div class="alert alert-danger text-center py-2"><?php echo $error; ?></div>
+        <div class="alert alert-danger text-center py-2"><?php echo e($error); ?></div>
     <?php endif; ?>
 
     <form method="POST" action="">
+        <?php echo csrf_field(); ?>
         <div class="mb-3">
             <label class="form-label"><i class="fa-solid fa-user me-2 text-secondary"></i>Nom d'utilisateur</label>
             <input type="text" name="username" class="form-control" required placeholder="Ex: admin">

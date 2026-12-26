@@ -90,6 +90,7 @@ hotel-management-system/
 ├── Chambre.php               # Room entity and CRUD
 ├── Client.php                # Guest entity and CRUD
 ├── Reservation.php           # Reservation creation, overlap check, status updates
+├── Security.php              # Session, CSRF and output-escaping helpers
 ├── index.php                 # Dashboard and check-out action
 ├── login.php / logout.php    # Staff authentication
 ├── database_schema.sql       # Tables, keys, seed rooms/guests and admin user
@@ -99,8 +100,10 @@ hotel-management-system/
 │   ├── clients.php           # Guest registry and search
 │   ├── reservations.php      # Booking form and reservation lists
 │   └── facture.php           # Printable invoice
-└── scripts/
-    └── set_admin_password.php # Rotate the admin password
+├── scripts/
+│   └── set_admin_password.php # Rotate the admin password
+└── tests/
+    └── run.php               # Database and HTTP tests (run in CI)
 ```
 
 ---
@@ -160,13 +163,23 @@ php scripts/set_admin_password.php "a-strong-new-password"
 
 The script hashes the password with `PASSWORD_DEFAULT` and updates the `admin` row.
 
+### 5. Run the tests
+
+The tests need a disposable database that has just been loaded with `database_schema.sql`. They write to it.
+
+```bash
+php tests/run.php
+```
+
 ---
 
 ## 🔐 Security Notes
 
 - Login uses `password_verify()` only; there is no hard-coded password bypass.
 - All database access uses PDO prepared statements.
-- Reservation writes are transactional and reject date overlaps.
+- Every form, including check-out, is a POST request protected by a CSRF token.
+- Output is HTML-escaped, and the session ID is regenerated at login.
+- Reservation writes and status changes are transactional, and date overlaps are rejected.
 - `Database.php` no longer contains credentials; use environment variables.
 - The seed password is for local demos only. Rotate it before deploying.
 - Add HTTPS and restrict access to the staff network before using this with real guest data.

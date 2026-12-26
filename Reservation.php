@@ -11,6 +11,8 @@ class Reservation {
     public $montant_total;
     public $statut_reservation;
 
+    private const STATUTS = ['Confirmée', 'Terminée', 'Annulée'];
+
     public function __construct($db) {
         $this->conn = $db;
     }
@@ -95,22 +97,49 @@ class Reservation {
         return $stmt;
     }
 
-    public function updateStatut($id_res, $nouveau_statut) {
-        $query = "UPDATE " . $this->table_name . " SET statut_reservation = :statut WHERE id_reservation = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":statut", $nouveau_statut);
-        $stmt->bindParam(":id", $id_res);
+    /** Close a confirmed stay and free its room. */
+    public function checkout($id_res) {
+        return $this->changerStatut($id_res, 'Terminée', true);
+    }
 
-        if($stmt->execute()) {
-            if($nouveau_statut == 'Annulée' || $nouveau_statut == 'Terminée') {
-                $query_ch = "UPDATE chambres SET statut = 'Disponible' WHERE id_chambre = (SELECT id_chambre FROM reservations WHERE id_reservation = :id)";
-                $stmt_ch = $this->conn->prepare($query_ch);
-                $stmt_ch->bindParam(":id", $id_res);
-                $stmt_ch->execute();
-            }
-            return true;
+    public function updateStatut($id_res, $nouveau_statut) {
+        return $this->changerStatut($id_res, $nouveau_statut, false);
+    }
+
+    private function changerStatut($id_res, $nouveau_statut, $confirmee_seulement) {
+        if (!in_array($nouveau_statut, self::STATUTS, true)) {
+            return false;
         }
-        return false;
+
+        try {
+            $this->conn->beginTransaction();
+
+            $stmt = $this->conn->prepare("SELECT id_chambre, statut_reservation FROM " . $this->table_name . "
+                                          WHERE id_reservation = :id FOR UPDATE");
+            $stmt->execute([':id' => $id_res]);
+            $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$reservation || ($confirmee_seulement && $reservation['statut_reservation'] !== 'Confirmée')) {
+                $this->conn->rollBack();
+                return false;
+            }
+
+            $stmt = $this->conn->prepare("UPDATE " . $this->table_name . " SET statut_reservation = :statut WHERE id_reservation = :id");
+            $stmt->execute([':statut' => $nouveau_statut, ':id' => $id_res]);
+
+            if ($nouveau_statut !== 'Confirmée') {
+                $stmt = $this->conn->prepare("UPDATE chambres SET statut = 'Disponible' WHERE id_chambre = :id");
+                $stmt->execute([':id' => $reservation['id_chambre']]);
+            }
+
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            return false;
+        }
     }
 }
 ?>
